@@ -1,32 +1,158 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Quản Trị Minh Chứng ĐRL - Khoa QLĐĐ & BĐS</title>
-  <link rel="icon" href="https://lh3.googleusercontent.com/d/1WwszXbv3BdV1Rh1HznXIkg_WLz1k5n6z" type="image/png">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #f4f6f9;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Quản lý Danh sách Tham dự</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #f8fafc; }
+    </style>
 </head>
-<body>
-  <iframe
-    src="https://script.google.com/macros/s/AKfycbw-VzbqtxNJ5i43iAk9cg_XcWfybzH843K3cishNpINSSTGcdCMoY4nnX-IF5ZZbnVFNQ/exec?page=admin"
-    allow="clipboard-read; clipboard-write"
-    allowfullscreen>
-  </iframe>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-red-900 text-white border-b-2 border-amber-400 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="https://drive.google.com/thumbnail?id=1cAW5d_fAw1UrFsEDWuyYZ_R7K70swgku&sz=w200" class="w-10 h-10 rounded-full bg-white p-0.5">
+                <div>
+                    <h1 class="font-extrabold text-amber-300 text-sm sm:text-base uppercase">Tổ Tu dưỡng Rèn luyện Hạt Giống Đỏ</h1>
+                    <p class="text-xs text-red-200">Cổng Quản trị Danh sách Khách mời Tham dự</p>
+                </div>
+            </div>
+            <button id="btnRefresh" onclick="fetchAdminList()" class="hidden px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-red-950 font-bold text-xs rounded-lg transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i> Làm mới
+            </button>
+        </div>
+    </header>
+
+    <div id="loginBox" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-white max-w-md w-full rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8 space-y-5">
+            <div class="text-center">
+                <div class="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2 class="text-lg font-extrabold text-slate-900">Xác thực quyền Admin</h2>
+                <p class="text-xs text-slate-500 mt-1">Vui lòng nhập mật khẩu quản trị để xem danh sách đại biểu</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <input type="password" id="pinInput" required placeholder="Nhập mật khẩu Admin..."
+                    class="w-full px-4 py-3 border-2 border-slate-200 rounded-xl text-sm font-bold text-center tracking-widest focus:border-red-600 outline-none">
+                <button type="submit" id="btnLogin" class="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl transition">
+                    Truy cập Danh sách
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <main id="dashboardBox" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6 flex-1">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase">Chương trình hiện tại</p>
+                <h2 id="adminEventName" class="text-lg sm:text-xl font-extrabold text-red-800 mt-0.5">---</h2>
+            </div>
+            <div class="flex gap-3">
+                <div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-center">
+                    <p class="text-[11px] font-bold text-emerald-700 uppercase">Đã xác nhận</p>
+                    <p id="countConfirmed" class="text-xl font-extrabold text-emerald-800">0</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl text-center">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase">Chưa phản hồi</p>
+                    <p id="countPending" class="text-xl font-extrabold text-slate-700">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-200 text-xs font-extrabold text-slate-700 uppercase">
+                            <th class="py-3.5 px-4">Đơn vị</th>
+                            <th class="py-3.5 px-4">Trạng thái</th>
+                            <th class="py-3.5 px-4">Đại diện 1</th>
+                            <th class="py-3.5 px-4">Chức vụ 1</th>
+                            <th class="py-3.5 px-4">SĐT 1</th>
+                            <th class="py-3.5 px-4">Đại diện 2</th>
+                            <th class="py-3.5 px-4">Chức vụ 2</th>
+                            <th class="py-3.5 px-4">SĐT 2</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // DÁN LINK WEB APP GOOGLE APPS SCRIPT CỦA BẠN VÀO ĐÂY:
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz12ZCl60sZ7F-2oKJ7UgYJSDhvDGEEUV3j_XfEQb5K6y0uvt-ODH6n7x0fiqrreQafXg/exec";
+        let currentPin = "";
+
+        function handleLogin(e) {
+            e.preventDefault();
+            currentPin = document.getElementById('pinInput').value;
+            fetchAdminList();
+        }
+
+        async function fetchAdminList() {
+            const btn = document.getElementById('btnLogin');
+            btn.disabled = true;
+            btn.textContent = "Đang kiểm tra...";
+
+            try {
+                const response = await fetch(GAS_API_URL + "?action=admin&pin=" + encodeURIComponent(currentPin));
+                const res = await response.json();
+
+                btn.disabled = false;
+                btn.textContent = "Truy cập Danh sách";
+
+                if (!res || !res.success) {
+                    alert(res ? res.message : "Lỗi xác thực!");
+                    return;
+                }
+
+                document.getElementById('loginBox').classList.add('hidden');
+                document.getElementById('dashboardBox').classList.remove('hidden');
+                document.getElementById('btnRefresh').classList.remove('hidden');
+                document.getElementById('adminEventName').textContent = res.eventName;
+
+                let confirmed = 0;
+                let pending = 0;
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = "";
+
+                res.list.forEach(function(item) {
+                    if (item.daXacNhan) confirmed++; else pending++;
+
+                    const statusBadge = item.daXacNhan
+                        ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Đã xác nhận</span>'
+                        : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">Chưa điền</span>';
+
+                    const tr = document.createElement('tr');
+                    tr.className = item.daXacNhan ? "bg-emerald-50/20" : "";
+                    tr.innerHTML =
+                        '<td class="py-3 px-4 font-bold text-slate-900">' + item.tenDonVi + '</td>' +
+                        '<td class="py-3 px-4 whitespace-nowrap">' + statusBadge + '</td>' +
+                        '<td class="py-3 px-4 font-medium">' + (item.daiDien1 || '-') + '</td>' +
+                        '<td class="py-3 px-4 text-slate-600">' + (item.chucVu1 || '-') + '</td>' +
+                        '<td class="py-3 px-4 font-mono text-xs font-bold text-blue-700">' + (item.sdt1 || '-') + '</td>' +
+                        '<td class="py-3 px-4 font-medium">' + (item.daiDien2 || '-') + '</td>' +
+                        '<td class="py-3 px-4 text-slate-600">' + (item.chucVu2 || '-') + '</td>' +
+                        '<td class="py-3 px-4 font-mono text-xs font-bold text-blue-700">' + (item.sdt2 || '-') + '</td>';
+                    tbody.appendChild(tr);
+                });
+
+                document.getElementById('countConfirmed').textContent = confirmed;
+                document.getElementById('countPending').textContent = pending;
+            } catch (err) {
+                btn.disabled = false;
+                btn.textContent = "Truy cập Danh sách";
+                alert("Lỗi kết nối API: " + err.message);
+            }
+        }
+    </script>
 </body>
 </html>
